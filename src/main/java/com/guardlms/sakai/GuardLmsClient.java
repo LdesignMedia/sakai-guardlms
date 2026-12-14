@@ -49,6 +49,23 @@ final class GuardLmsClient {
         try { return JsonParser.parseString(new String(body, java.nio.charset.StandardCharsets.UTF_8)).getAsJsonObject(); }
         catch (RuntimeException e) { throw new IOException("GuardLMS returned invalid JSON"); }
     }
+
+    static int acceptedCount(JsonObject response) throws IOException {
+        if (!(response.get("data") instanceof JsonObject result)
+                || !(result.get("stale") instanceof JsonPrimitive stale) || !stale.isBoolean() || stale.getAsBoolean()
+                || !(result.get("components_upserted") instanceof JsonPrimitive count) || !count.isNumber()) {
+            throw new IOException("Inventory not accepted");
+        }
+        // Gson's getAsInt silently truncates fractions and wraps large values.
+        try {
+            int value = Integer.parseInt(count.getAsString());
+            if (value >= 0) return value;
+        } catch (NumberFormatException ignored) {
+            // Report one consistent failure for all invalid counts.
+        }
+        throw new IOException("Invalid inventory component count");
+    }
+
     static final class HttpStatusException extends IOException {
         private final int status;
         HttpStatusException(int status) { super("GuardLMS HTTP " + status); this.status = status; }
