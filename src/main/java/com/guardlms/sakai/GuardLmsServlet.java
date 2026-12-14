@@ -179,9 +179,7 @@ public final class GuardLmsServlet extends HttpServlet {
     private void push(Properties state) {
         try {
             JsonObject response = client.post("/api/externalpush/sakai", inventory(), store.decrypt(state.getProperty("credential")));
-            JsonObject result = response.getAsJsonObject("data");
-            if (result == null || result.get("stale").getAsBoolean()) throw new IOException("Inventory not accepted");
-            ConnectionStatus.accepted(state, result.get("components_upserted").getAsInt(), Instant.now());
+            ConnectionStatus.accepted(state, GuardLmsClient.acceptedCount(response), Instant.now());
         } catch (Exception e) {
             if (e instanceof InterruptedException) Thread.currentThread().interrupt();
             ConnectionStatus.failed(state, e, Instant.now());
